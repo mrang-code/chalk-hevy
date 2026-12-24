@@ -4,36 +4,110 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Privacy Policy — chalk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23161719'/%3E%3Cg stroke='%23F3EFE6' stroke-width='2.1' stroke-linecap='round'%3E%3Cline x1='8' y1='9' x2='8' y2='23'/%3E%3Cline x1='13.3' y1='9' x2='13.3' y2='23'/%3E%3Cline x1='18.6' y1='9' x2='18.6' y2='23'/%3E%3Cline x1='24' y1='9' x2='24' y2='23'/%3E%3C/g%3E%3Cline x1='5.8' y1='21.5' x2='26.2' y2='10.5' stroke='%23D94626' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
   <style>
-    :root { color-scheme: light dark; }
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('/fonts/inter/inter-latin-400-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 600;
+      font-display: swap;
+      src: url('/fonts/inter/inter-latin-600-normal.woff2') format('woff2');
+    }
+    :root {
+      color-scheme: light dark;
+      --bg: #F3F0E9;
+      --ink: #171614;
+      --ink-soft: #43403A;
+      --muted: #767168;
+      --border: rgba(23, 22, 20, 0.12);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111110;
+        --ink: #ECE9E2;
+        --ink-soft: #C6C2B9;
+        --muted: #8E8A82;
+        --border: rgba(236, 233, 226, 0.12);
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 48px 20px 80px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-      background: #F7F5F0;
-      color: #141413;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
       line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
     }
-    main { max-width: 640px; margin: 0 auto; }
-    a { color: #141413; text-underline-offset: 3px; }
-    h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; margin: 16px 0 8px; }
-    h2 { font-size: 16px; font-weight: 600; margin: 28px 0 8px; }
-    p, li { font-size: 15px; color: #3D3C38; }
-    ul { padding-left: 20px; }
-    .meta { font-size: 13px; color: #6E6C66; margin-bottom: 32px; }
-    hr { border: none; border-top: 1px solid rgba(20,20,19,0.14); margin: 32px 0; }
-    @media (prefers-color-scheme: dark) {
-      body { background: #111110; color: #EAE6DF; }
-      a { color: #EAE6DF; }
-      p, li { color: #BDB9B1; }
-      .meta { color: #8A867F; }
-      hr { border-top-color: rgba(234,230,223,0.14); }
+    main { max-width: 600px; margin: 0 auto; }
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .back:hover { color: var(--ink); }
+    h1 {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.028em;
+      margin: 24px 0 6px;
+    }
+    h2 {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin: 30px 0 8px;
+    }
+    p, li { font-size: 14.5px; color: var(--ink-soft); }
+    ul { padding-left: 20px; margin: 8px 0; }
+    li { margin-bottom: 6px; }
+    code {
+      font-size: 13px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(128, 124, 114, 0.14);
+    }
+    .meta { font-size: 13px; color: var(--muted); margin: 0 0 28px; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 36px 0 20px; }
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      margin-bottom: 20px;
     }
   </style>
 </head>
 <body>
   <main>
-    <p><a href="/">← Back to chalk</a></p>
+    <a href="/" class="brand-link">
+      <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="7" fill="#161719" />
+        <g stroke="#F3EFE6" stroke-width="2.2" stroke-linecap="round">
+          <line x1="8" y1="9" x2="8" y2="23" />
+          <line x1="13.3" y1="9" x2="13.3" y2="23" />
+          <line x1="18.6" y1="9" x2="18.6" y2="23" />
+          <line x1="24" y1="9" x2="24" y2="23" />
+        </g>
+        <line x1="5.8" y1="21.5" x2="26.2" y2="10.5" stroke="#D94626" stroke-width="2.5" stroke-linecap="round" />
+      </svg>
+      <span>chalk</span>
+    </a>
+    <div><a href="/" class="back">← Back to studio</a></div>
     <h1>Privacy Policy</h1>
     <p class="meta">Last updated: December 24, 2026</p>
 
@@ -43,7 +117,7 @@
     <ul>
       <li><strong>Profile:</strong> your Hevy username, optional avatar URL, and preferred weight unit (<code>kg</code> or <code>lb</code>).</li>
       <li><strong>Workouts &amp; exercises:</strong> recent workout titles, timestamps, sets, weights, reps, RPE, distance, and duration — used solely to render your prints, detect PRs, and compute a 30-day tonnage baseline.</li>
-      <li><strong>Workout media upload (opt-in only):</strong> chalk never edits or uploads anything to your Hevy account unless you either click <em>Attach to workout</em> or explicitly turn on <em>Attach to new workouts</em>.</li>
+      <li><strong>Workout media upload (opt-in only):</strong> chalk never edits or uploads anything to your Hevy account unless you either tap <em>Attach to Hevy</em> or explicitly turn on <em>Auto-post new workouts</em>.</li>
     </ul>
 
     <h2>How data is stored &amp; protected</h2>
@@ -54,10 +128,10 @@
     </ul>
 
     <h2>Deleting your account &amp; data</h2>
-    <p>You can disconnect and permanently delete your stored tokens, preferences, and cached workouts at any time from the account menu inside chalk (<em>Delete data</em>). You can also revoke chalk's access directly from your Hevy account settings.</p>
+    <p>You can disconnect and permanently delete your stored tokens, preferences, and cached workouts at any time from your account menu inside chalk (<em>Delete data</em>). You can also revoke chalk's access directly from your Hevy account settings.</p>
 
     <hr />
-    <p class="meta">chalk is an independent project built on the Hevy API and is not officially affiliated with or endorsed by Hevy Studios, S.L.</p>
+    <p class="meta" style="margin: 0;">chalk is an independent project built on the Hevy API and is not officially affiliated with or endorsed by Hevy Studios, S.L.</p>
   </main>
 </body>
 </html>

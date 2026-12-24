@@ -475,6 +475,9 @@ app.post('/api/workouts/:workoutId/attach', async (req, res) => {
 });
 
 /* ---------- Static Assets & SPA Fallback ---------- */
+app.use('/fonts/inter', express.static(path.resolve('node_modules/@fontsource/inter/files'), { maxAge: '365d', immutable: true }));
+app.use('/fonts/mono', express.static(path.resolve('node_modules/@fontsource/ibm-plex-mono/files'), { maxAge: '365d', immutable: true }));
+app.get('/favicon.ico', (_req, res) => res.status(204).end());
 app.use(express.static(path.resolve('public'), { extensions: ['html'] }));
 app.use((req, res) => {
   if (req.path.startsWith('/api/')) {
