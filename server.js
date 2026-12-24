@@ -171,6 +171,10 @@ app.get('/privacy', (_req, res) => {
   res.sendFile(path.resolve('public/privacy.html'));
 });
 
+app.get('/terms', (_req, res) => {
+  res.sendFile(path.resolve('public/terms.html'));
+});
+
 /* ---------- Hevy OAuth ---------- */
 app.get('/auth/hevy', (req, res) => {
   if (!isHevyOAuthConfigured()) {
