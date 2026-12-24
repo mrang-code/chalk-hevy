@@ -1,23 +1,26 @@
 # chalk
 
-Minimal editorial workout prints generated from your **Hevy** training logs — exportable as high-resolution PNGs (including alpha-transparent overlays) and optionally auto-attached straight to your finished Hevy workouts via webhook.
+Workout summary cards for Hevy. Export them as PNGs or let chalk attach one to your workout automatically when you finish a session.
 
-## Print styles
+Live at [getchalk.cloud.run](https://getchalk.cloud.run).
 
-- **Poster** — Warm cotton archival typography (`#F3F0E8`) with adaptive exercise layout (single column for 1–5 lifts, 2-column Swiss grid for 6–8 lifts, smart PR/volume ranking + `+N more` beyond).
-- **Ticket** — Physical thermal gym receipt centered on a neutral gallery mat with itemized sets, `*** PR ***` marks, and barcode.
-- **Film** — Monochrome 35mm contact-sheet frame plotting every working set as a vertical cadence bar, with PR sets highlighted in amber.
-- **Overlay** — Pure white architectural typography with zero boxes, including a true alpha-transparent PNG backdrop for gym photos and Stories.
+## Styles
 
-## Hevy API & OAuth integration
+- **Chalk**: dark gym-slate card with hand-tallied set marks and PR stamps.
+- **Poster**: light paper layout that adapts from 1 column (up to 5 lifts) to 2 columns (6 to 8 lifts).
+- **Ticket**: gym receipt style with itemized lifts, PR tags, and a barcode.
+- **Film**: 35mm contact sheet showing every set as a vertical bar.
+- **Overlay**: white text overlay with an optional transparent PNG background for stories or gym photos.
 
-- **OAuth scopes:** `modify-workout` (read workouts + attach generated PNG), `read-exercise`, `read-profile`.
-- **Opt-in writes only:** Nothing is ever uploaded unless you click *Attach to this workout* or turn on *Attach to new workouts*.
-- **Webhook automation (`POST /api/webhooks/hevy`):** Verifies `Hevy-Signature` HMAC-SHA256 over the raw request body, deduplicates by `workoutId`, respects Hevy's 3-media limit, and responds `200 OK` within 5 seconds.
-- **Safe token lifecycle:** Tokens are encrypted at rest with AES-256-GCM; single-use refresh tokens are rotated behind a per-user lock and persisted transactionally.
-- **Rate-limit friendly:** Caches recent workouts and syncs incrementally via `GET /v1/workouts/events`.
+## How it works with Hevy
 
-## Local development
+- Uses Hevy OAuth with `modify-workout` and `read-profile` scopes.
+- Never writes to your account unless you tap **Attach to Hevy** or turn on **Auto-post new workouts**.
+- Listens for `workout.created` webhooks at `POST /api/webhooks/hevy` (verifies `Hevy-Signature` HMAC-SHA256 on the raw body, deduplicates by `workoutId`, skips workouts that already have 3 photos, and responds within 5 seconds).
+- Encrypts OAuth tokens at rest (AES-256-GCM) and handles single-use refresh token rotation safely.
+- Caches recent workouts and syncs incrementally with `GET /v1/workouts/events`.
+
+## Running locally
 
 ```bash
 npm install
@@ -25,7 +28,7 @@ npm start
 # http://localhost:8080
 ```
 
-Configure `HEVY_CLIENT_ID`, `HEVY_CLIENT_SECRET`, and (optionally) `APP_BASE_URL` and `SESSION_SECRET` as environment variables. Demo mode works out of the box without any credentials.
+Set `HEVY_CLIENT_ID`, `HEVY_CLIENT_SECRET`, and optionally `APP_BASE_URL` and `SESSION_SECRET` to enable Hevy sign-in. Sample workouts work out of the box without any env vars.
 
 ## License
 
