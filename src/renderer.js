@@ -194,30 +194,30 @@ function buildFilmBarsSvg(bars, width, height, showPR) {
 function buildPosterTree({ workout, width, height, ratio, unit, opts, username }) {
   const isSquare = ratio === '1:1';
   const isStory = ratio === '9:16';
-  const padX = isSquare ? 82 : 88;
-  const padY = isSquare ? 74 : isStory ? 112 : 88;
+  const padX = isSquare ? 76 : 88;
+  const padY = isSquare ? 62 : isStory ? 112 : 88;
   const hero = heroCopy(workout, unit);
   const delta = opts.showDelta ? deltaText(workout.deltaPct) : null;
   const headline = opts.showPR ? headlineLiftText(workout, unit) : null;
 
   // Adaptive exercise list layout:
-  // 1-5: single col | 6-8 (4:5 or 9:16, not highlights): 2-col Swiss grid | 9+ (or 1:1 / highlights): ranked +N more
+  // 1-5: single col | 6-8 (all ratios, not highlights): 2-col Swiss grid | 9+ (or highlights): ranked +N more
   const totalEx = workout.exercises.length;
   const density = opts.densityMode || 'auto';
-  const allowTwoCol = !isSquare && density !== 'highlights' && (totalEx >= 6 && (totalEx <= 8 || density === 'all'));
+  const allowTwoCol = density !== 'highlights' && (totalEx >= 6 && (totalEx <= 8 || density === 'all'));
   const maxItems = density === 'highlights'
-    ? (isSquare ? 3 : 4)
+    ? 4
     : allowTwoCol
       ? (isStory ? 12 : 8)
       : isSquare
-        ? 4
+        ? 5
         : isStory
           ? 6
           : 5;
 
   const { items, hiddenCount } = selectExercises(workout.exercises, maxItems, opts);
   const useTwoCol = allowTwoCol && items.length >= 6;
-  const heroFontSize = isSquare ? 172 : isStory ? 210 : 200;
+  const heroFontSize = isSquare ? 158 : isStory ? 210 : 200;
 
   const renderExerciseRow = (ex, compact = false) =>
     h(
@@ -228,22 +228,22 @@ function buildPosterTree({ workout, width, height, ratio, unit, opts, username }
         alignItems: 'baseline',
         justifyContent: 'space-between',
         width: '100%',
-        paddingBottom: compact ? 10 : 12,
+        paddingBottom: compact ? (isSquare ? 8 : 10) : (isSquare ? 9 : 12),
       },
       [
         h('div', { display: 'flex', flexDirection: 'row', alignItems: 'baseline', gap: 10 }, [
           h(
             'div',
-            { fontSize: compact ? 23 : 27, fontWeight: 400, color: '#141413' },
+            { fontSize: compact ? 22 : (isSquare ? 24 : 27), fontWeight: 400, color: '#141413' },
             truncateText(ex.shortTitle, compact ? 18 : 28)
           ),
           opts.showPR && ex.pr
-            ? h('div', { fontSize: compact ? 17 : 19, fontWeight: 700, color: '#CF3A1E', letterSpacing: '0.06em' }, 'PR')
+            ? h('div', { fontSize: compact ? 16 : 19, fontWeight: 700, color: '#CF3A1E', letterSpacing: '0.06em' }, 'PR')
             : null,
         ].filter(Boolean)),
         h(
           'div',
-          { fontSize: compact ? 21 : 25, fontWeight: 400, color: '#5E5C57' },
+          { fontSize: compact ? 20 : (isSquare ? 22 : 25), fontWeight: 400, color: '#5E5C57' },
           formatExerciseMetric(ex, unit)
         ),
       ]
@@ -255,20 +255,20 @@ function buildPosterTree({ workout, width, height, ratio, unit, opts, username }
       const splitIdx = Math.ceil(items.length / 2);
       const left = items.slice(0, splitIdx);
       const right = items.slice(splitIdx);
-      logNode = h('div', { display: 'flex', flexDirection: 'column', width: '100%', gap: 10 }, [
-        h('div', { display: 'flex', flexDirection: 'row', justifyContent: 'space-between', width: '100%', gap: 44 }, [
+      logNode = h('div', { display: 'flex', flexDirection: 'column', width: '100%', gap: 8 }, [
+        h('div', { display: 'flex', flexDirection: 'row', justifyContent: 'space-between', width: '100%', gap: 40 }, [
           h('div', { display: 'flex', flexDirection: 'column', flex: 1 }, left.map((ex) => renderExerciseRow(ex, true))),
           h('div', { display: 'flex', flexDirection: 'column', flex: 1 }, right.map((ex) => renderExerciseRow(ex, true))),
         ]),
         hiddenCount > 0
-          ? h('div', { display: 'flex', fontSize: 20, color: '#787670', marginTop: 2 }, `+ ${hiddenCount} more exercise${hiddenCount === 1 ? '' : 's'}`)
+          ? h('div', { display: 'flex', fontSize: 19, color: '#787670', marginTop: 2 }, `+ ${hiddenCount} more exercise${hiddenCount === 1 ? '' : 's'}`)
           : null,
       ].filter(Boolean));
     } else {
       logNode = h('div', { display: 'flex', flexDirection: 'column', width: '100%' }, [
         ...items.map((ex) => renderExerciseRow(ex, false)),
         hiddenCount > 0
-          ? h('div', { display: 'flex', fontSize: 21, color: '#787670', marginTop: 4 }, `+ ${hiddenCount} more exercise${hiddenCount === 1 ? '' : 's'}`)
+          ? h('div', { display: 'flex', fontSize: 20, color: '#787670', marginTop: 4 }, `+ ${hiddenCount} more exercise${hiddenCount === 1 ? '' : 's'}`)
           : null,
       ].filter(Boolean));
     }
@@ -300,9 +300,9 @@ function buildPosterTree({ workout, width, height, ratio, unit, opts, username }
             flexDirection: 'row',
             justifyContent: 'space-between',
             alignItems: 'center',
-            paddingBottom: 22,
+            paddingBottom: isSquare ? 16 : 22,
             borderBottom: '2px solid rgba(20,20,19,0.2)',
-            fontSize: 22,
+            fontSize: isSquare ? 20 : 22,
             fontWeight: 500,
             letterSpacing: '0.14em',
             color: '#5E5C57',
@@ -311,7 +311,7 @@ function buildPosterTree({ workout, width, height, ratio, unit, opts, username }
         ),
         h(
           'div',
-          { display: 'flex', fontSize: 38, fontWeight: 500, letterSpacing: '-0.02em', marginTop: 26, color: '#141413' },
+          { display: 'flex', fontSize: isSquare ? 34 : 38, fontWeight: 500, letterSpacing: '-0.02em', marginTop: isSquare ? 18 : 26, color: '#141413' },
           truncateText(workout.title, 34)
         ),
       ]),
@@ -330,19 +330,19 @@ function buildPosterTree({ workout, width, height, ratio, unit, opts, username }
           },
           hero.value
         ),
-        h('div', { display: 'flex', flexDirection: 'row', alignItems: 'baseline', gap: 26, marginTop: 22 }, [
-          h('div', { fontSize: 32, fontWeight: 500, color: '#141413' }, hero.label),
-          delta ? h('div', { fontSize: 28, fontWeight: 400, color: '#5E5C57' }, delta) : null,
+        h('div', { display: 'flex', flexDirection: 'row', alignItems: 'baseline', gap: 24, marginTop: isSquare ? 16 : 22 }, [
+          h('div', { fontSize: isSquare ? 28 : 32, fontWeight: 500, color: '#141413' }, hero.label),
+          delta ? h('div', { fontSize: isSquare ? 25 : 28, fontWeight: 400, color: '#5E5C57' }, delta) : null,
         ].filter(Boolean)),
         headline
           ? h(
               'div',
               {
                 display: 'flex',
-                fontSize: 27,
+                fontSize: isSquare ? 24 : 27,
                 fontWeight: 500,
                 color: workout.prCount > 0 ? '#CF3A1E' : '#5E5C57',
-                marginTop: 22,
+                marginTop: isSquare ? 14 : 22,
               },
               truncateText(headline, 44)
             )
@@ -350,7 +350,7 @@ function buildPosterTree({ workout, width, height, ratio, unit, opts, username }
       ]),
 
       // Bottom exercise log + footer line
-      h('div', { display: 'flex', flexDirection: 'column', width: '100%', gap: 26 }, [
+      h('div', { display: 'flex', flexDirection: 'column', width: '100%', gap: isSquare ? 18 : 26 }, [
         logNode,
         h(
           'div',
@@ -359,9 +359,9 @@ function buildPosterTree({ workout, width, height, ratio, unit, opts, username }
             flexDirection: 'row',
             justifyContent: 'space-between',
             alignItems: 'center',
-            paddingTop: 22,
+            paddingTop: isSquare ? 16 : 22,
             borderTop: '2px solid rgba(20,20,19,0.16)',
-            fontSize: 22,
+            fontSize: isSquare ? 20 : 22,
             fontWeight: 500,
             letterSpacing: '0.12em',
             color: '#5E5C57',
@@ -380,8 +380,8 @@ function buildPosterTree({ workout, width, height, ratio, unit, opts, username }
 function buildTicketTree({ workout, width, height, ratio, unit, opts, username }) {
   const isSquare = ratio === '1:1';
   const isStory = ratio === '9:16';
-  const ticketW = isSquare ? 680 : 720;
-  const innerPadX = 56;
+  const ticketW = isSquare ? 700 : 720;
+  const innerPadX = isSquare ? 48 : 56;
   const hero = heroCopy(workout, unit);
 
   const density = opts.densityMode || 'auto';
@@ -390,10 +390,11 @@ function buildTicketTree({ workout, width, height, ratio, unit, opts, username }
     : isStory
       ? 12
       : isSquare
-        ? 6
+        ? 8
         : 9;
   const { items, hiddenCount } = selectExercises(workout.exercises, maxItems, opts);
-  const tight = items.length >= 7;
+  const tight = items.length >= 7 || (isSquare && items.length >= 6);
+  const itemFontSize = isSquare && items.length >= 6 ? 18 : (tight ? 20 : 22);
 
   return h(
     'div',
@@ -417,7 +418,7 @@ function buildTicketTree({ workout, width, height, ratio, unit, opts, username }
           boxShadow: '0 22px 54px rgba(20,20,18,0.16)',
         },
         [
-          buildSerratedEdge(ticketW, 18, 'top', '#FBF9F4'),
+          buildSerratedEdge(ticketW, isSquare ? 14 : 18, 'top', '#FBF9F4'),
           h(
             'div',
             {
@@ -428,9 +429,9 @@ function buildTicketTree({ workout, width, height, ratio, unit, opts, username }
               color: '#272623',
               paddingLeft: innerPadX,
               paddingRight: innerPadX,
-              paddingTop: 42,
-              paddingBottom: 38,
-              gap: tight ? 20 : 26,
+              paddingTop: isSquare ? 28 : 42,
+              paddingBottom: isSquare ? 26 : 38,
+              gap: isSquare ? 14 : (tight ? 20 : 26),
             },
             [
               // Header
@@ -440,13 +441,13 @@ function buildTicketTree({ workout, width, height, ratio, unit, opts, username }
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
-                  paddingBottom: 22,
+                  paddingBottom: isSquare ? 14 : 22,
                   borderBottom: '2px dashed rgba(39,38,35,0.35)',
-                  gap: 8,
+                  gap: isSquare ? 5 : 8,
                 },
                 [
-                  h('div', { fontSize: 30, fontWeight: 700, letterSpacing: '0.18em' }, truncateText(workout.title.toUpperCase(), 24)),
-                  h('div', { fontSize: 20, color: 'rgba(39,38,35,0.62)' }, `${workout.dateShort} · ${workout.time}`),
+                  h('div', { fontSize: isSquare ? 26 : 30, fontWeight: 700, letterSpacing: '0.18em' }, truncateText(workout.title.toUpperCase(), 24)),
+                  h('div', { fontSize: isSquare ? 18 : 20, color: 'rgba(39,38,35,0.62)' }, `${workout.dateShort} · ${workout.time}`),
                 ]
               ),
 
@@ -454,27 +455,27 @@ function buildTicketTree({ workout, width, height, ratio, unit, opts, username }
               opts.showLog
                 ? h(
                     'div',
-                    { display: 'flex', flexDirection: 'column', gap: tight ? 10 : 14 },
+                    { display: 'flex', flexDirection: 'column', gap: isSquare ? 7 : (tight ? 10 : 14) },
                     [
                       ...items.map((ex) =>
-                        h('div', { display: 'flex', flexDirection: 'column', gap: 3 }, [
+                        h('div', { display: 'flex', flexDirection: 'column', gap: 2 }, [
                           h(
                             'div',
-                            { display: 'flex', flexDirection: 'row', justifyContent: 'space-between', fontSize: tight ? 20 : 22 },
+                            { display: 'flex', flexDirection: 'row', justifyContent: 'space-between', fontSize: itemFontSize },
                             [
-                              h('div', {}, truncateText(`${ex.sets}× ${ex.shortTitle.toUpperCase()}`, 22)),
+                              h('div', {}, truncateText(`${ex.sets}× ${ex.shortTitle.toUpperCase()}`, 24)),
                               h('div', {}, formatExerciseMetric(ex, unit)),
                             ]
                           ),
                           opts.showPR && ex.pr
-                            ? h('div', { fontSize: 17, fontWeight: 700, letterSpacing: '0.08em', paddingLeft: 28 }, '*** PR ***')
+                            ? h('div', { fontSize: isSquare ? 14 : 17, fontWeight: 700, letterSpacing: '0.08em', paddingLeft: 26 }, '*** PR ***')
                             : null,
                         ].filter(Boolean))
                       ),
                       hiddenCount > 0
                         ? h(
                             'div',
-                            { fontSize: 18, color: 'rgba(39,38,35,0.6)', paddingTop: 4 },
+                            { fontSize: isSquare ? 16 : 18, color: 'rgba(39,38,35,0.6)', paddingTop: 2 },
                             `+ ${hiddenCount} MORE ITEM${hiddenCount === 1 ? '' : 'S'}`
                           )
                         : null,
@@ -485,8 +486,8 @@ function buildTicketTree({ workout, width, height, ratio, unit, opts, username }
                     {
                       display: 'flex',
                       justifyContent: 'center',
-                      paddingTop: 22,
-                      paddingBottom: 22,
+                      paddingTop: isSquare ? 16 : 22,
+                      paddingBottom: isSquare ? 16 : 22,
                       fontSize: 21,
                       color: 'rgba(39,38,35,0.72)',
                     },
@@ -499,23 +500,23 @@ function buildTicketTree({ workout, width, height, ratio, unit, opts, username }
                 {
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 10,
-                  paddingTop: 20,
-                  paddingBottom: 20,
+                  gap: isSquare ? 6 : 10,
+                  paddingTop: isSquare ? 14 : 20,
+                  paddingBottom: isSquare ? 14 : 20,
                   borderTop: '2px dashed rgba(39,38,35,0.35)',
                   borderBottom: '2px dashed rgba(39,38,35,0.35)',
                 },
                 [
-                  h('div', { display: 'flex', flexDirection: 'row', justifyContent: 'space-between', fontSize: 27, fontWeight: 700 }, [
+                  h('div', { display: 'flex', flexDirection: 'row', justifyContent: 'space-between', fontSize: isSquare ? 24 : 27, fontWeight: 700 }, [
                     h('div', {}, 'TOTAL'),
                     h('div', {}, `${hero.value} ${hero.unitLabel}`),
                   ]),
-                  h('div', { display: 'flex', flexDirection: 'row', justifyContent: 'space-between', fontSize: 20, color: 'rgba(39,38,35,0.7)' }, [
+                  h('div', { display: 'flex', flexDirection: 'row', justifyContent: 'space-between', fontSize: isSquare ? 18 : 20, color: 'rgba(39,38,35,0.7)' }, [
                     h('div', {}, 'TIME'),
                     h('div', {}, `${workout.durationMin} MIN · ${workout.sets} SETS`),
                   ]),
                   opts.showDelta && workout.deltaPct != null
-                    ? h('div', { display: 'flex', flexDirection: 'row', justifyContent: 'space-between', fontSize: 20, color: 'rgba(39,38,35,0.7)' }, [
+                    ? h('div', { display: 'flex', flexDirection: 'row', justifyContent: 'space-between', fontSize: isSquare ? 18 : 20, color: 'rgba(39,38,35,0.7)' }, [
                         h('div', {}, 'VS 30D'),
                         h('div', {}, `${workout.deltaPct >= 0 ? '+' : ''}${workout.deltaPct.toFixed(1)}%`),
                       ])
@@ -524,17 +525,17 @@ function buildTicketTree({ workout, width, height, ratio, unit, opts, username }
               ),
 
               // Barcode & footer
-              h('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, paddingTop: 4 }, [
-                buildBarcodeSvg(ticketW - innerPadX * 2, 66, '#272623'),
+              h('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: isSquare ? 8 : 14, paddingTop: 2 }, [
+                buildBarcodeSvg(ticketW - innerPadX * 2, isSquare ? 46 : 66, '#272623'),
                 h(
                   'div',
-                  { fontSize: 18, letterSpacing: '0.18em', color: 'rgba(39,38,35,0.58)' },
+                  { fontSize: isSquare ? 16 : 18, letterSpacing: '0.18em', color: 'rgba(39,38,35,0.58)' },
                   opts.showHandle && username ? `@${username.toUpperCase()}` : `NO. ${workout.frameNo}`
                 ),
               ]),
             ]
           ),
-          buildSerratedEdge(ticketW, 18, 'bottom', '#FBF9F4'),
+          buildSerratedEdge(ticketW, isSquare ? 14 : 18, 'bottom', '#FBF9F4'),
         ]
       ),
     ]
@@ -743,7 +744,7 @@ export async function renderWorkoutPng({
   workout,
   unit = 'kg',
   style = 'poster',
-  ratio = '4:5',
+  ratio = '1:1',
   backdrop = 'concrete',
   densityMode = 'auto',
   showPR = true,
@@ -755,7 +756,7 @@ export async function renderWorkoutPng({
   username = 'alex_lifts',
   forHevyUpload = false,
 }) {
-  const safeRatio = DIMENSIONS[ratio] ? ratio : '4:5';
+  const safeRatio = forHevyUpload ? '1:1' : (DIMENSIONS[ratio] ? ratio : '1:1');
   const { width, height } = DIMENSIONS[safeRatio];
   const safeUnit = normalizeUnit(unit);
   const opts = {

@@ -570,13 +570,14 @@
           <div class="insp-group">
             <div class="insp-label">
               <span>Format</span>
-              <span id="dims-label" class="mono tabular">1080 × 1350</span>
+              <span id="dims-label" class="mono tabular">1080 × 1080</span>
             </div>
             <div class="ratio-grid" role="group" aria-label="Aspect ratio">
-              <button type="button" data-ratio="4:5" class="pill-btn active">4:5</button>
-              <button type="button" data-ratio="1:1" class="pill-btn">1:1</button>
+              <button type="button" data-ratio="1:1" class="pill-btn active">1:1</button>
+              <button type="button" data-ratio="4:5" class="pill-btn">4:5</button>
               <button type="button" data-ratio="9:16" class="pill-btn">9:16</button>
             </div>
+            <p id="ratio-hevy-note" class="helper hidden"></p>
           </div>
 
           <!-- Conditional Overlay backdrop -->
@@ -650,7 +651,7 @@
         workoutId: '',
         view: 'print',
         style: 'poster',
-        ratio: '4:5',
+        ratio: '1:1',
         backdrop: 'concrete',
         densityMode: 'auto',
         unit: 'kg',
@@ -761,7 +762,15 @@
         document.querySelectorAll('[data-ratio]').forEach((b) => {
           b.classList.toggle('active', b.dataset.ratio === state.ratio);
         });
-        document.getElementById('dims-label').textContent = DIMS[state.ratio] || DIMS['4:5'];
+        document.getElementById('dims-label').textContent = DIMS[state.ratio] || DIMS['1:1'];
+        const ratioNote = document.getElementById('ratio-hevy-note');
+        if (state.ratio === '1:1') {
+          ratioNote.classList.add('hidden');
+          ratioNote.textContent = '';
+        } else {
+          ratioNote.classList.remove('hidden');
+          ratioNote.textContent = `Exports in ${state.ratio} (Hevy posts attach in 1:1 square so nothing crops).`;
+        }
 
         // Backdrop section (Overlay only)
         const bdGroup = document.getElementById('backdrop-group');

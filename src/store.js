@@ -19,7 +19,7 @@ let keyInitPromise = null;
 
 export const DEFAULT_PREFS = {
   style: 'poster',
-  ratio: '4:5',
+  ratio: '1:1',
   backdrop: 'concrete',
   densityMode: 'auto', // 'auto' | 'highlights' | 'all'
   showPR: true,

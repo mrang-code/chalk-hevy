@@ -61,15 +61,15 @@ function getWorkoutDurationMinutes(workout) {
   return 45;
 }
 
-function getWorkingSets(exercise) {
+function getAllSets(exercise) {
   const sets = Array.isArray(exercise?.sets) ? exercise.sets : [];
-  return sets.filter((s) => s && s.type !== 'warmup');
+  return sets.filter(Boolean);
 }
 
 function calcWorkoutVolumeKg(workout) {
   let vol = 0;
   for (const ex of workout.exercises || []) {
-    for (const s of getWorkingSets(ex)) {
+    for (const s of getAllSets(ex)) {
       if (s.weight_kg > 0 && s.reps > 0) vol += s.weight_kg * s.reps;
     }
   }
@@ -107,7 +107,8 @@ function computeBaselineDelta(workout, allWorkouts) {
 }
 
 /**
- * Compute best historical e1RM / weight per exercise_template_id strictly before this workout.
+ * Compute best historical weighted e1RM, bodyweight reps, duration, and distance
+ * per exercise_template_id strictly before this workout.
  */
 function computePriorBests(workout, allWorkouts) {
   const bests = new Map();
@@ -121,11 +122,22 @@ function computePriorBests(workout, allWorkouts) {
     for (const ex of w.exercises || []) {
       const id = ex.exercise_template_id || ex.title;
       if (!id) continue;
-      for (const s of getWorkingSets(ex)) {
+      const entry = bests.get(id) || { bestE1rm: 0, bestReps: 0, bestDuration: 0, bestDistance: 0 };
+      for (const s of getAllSets(ex)) {
+        if (s.type === 'warmup') continue;
         const e1rm = estimateOneRm(s.weight_kg, s.reps);
-        const prev = bests.get(id) || 0;
-        if (e1rm > prev) bests.set(id, e1rm);
+        if (e1rm > entry.bestE1rm) entry.bestE1rm = e1rm;
+        if (!(s.weight_kg > 0) && (Number(s.reps) || 0) > entry.bestReps) {
+          entry.bestReps = Number(s.reps);
+        }
+        if ((Number(s.duration_seconds) || 0) > entry.bestDuration) {
+          entry.bestDuration = Number(s.duration_seconds);
+        }
+        if ((Number(s.distance_meters) || 0) > entry.bestDistance) {
+          entry.bestDistance = Number(s.distance_meters);
+        }
       }
+      bests.set(id, entry);
     }
   }
   return bests;
@@ -148,8 +160,8 @@ export function normalizeWorkout(workout, allWorkouts = []) {
   const setBars = [];
 
   const exercises = (workout.exercises || []).map((ex, idx) => {
-    const working = getWorkingSets(ex);
-    totalSets += working.length;
+    const allSets = getAllSets(ex);
+    totalSets += allSets.length;
 
     let exVol = 0;
     let exReps = 0;
@@ -157,21 +169,33 @@ export function normalizeWorkout(workout, allWorkouts = []) {
     let exDur = 0;
     let topSet = null;
     let bestE1rm = 0;
+    let bestBwReps = 0;
+    let bestDuration = 0;
+    let bestDistance = 0;
 
-    for (const s of working) {
+    for (const s of allSets) {
       const w = Number(s.weight_kg) || 0;
       const r = Number(s.reps) || 0;
       const d = Number(s.distance_meters) || 0;
       const dur = Number(s.duration_seconds) || 0;
 
+      // Include all sets in total volume & set count to match Hevy's header exactly
       if (w > 0 && r > 0) exVol += w * r;
       exReps += r;
       exDist += d;
       exDur += dur;
 
+      if (s.type !== 'warmup') {
+        if (w <= 0 && r > bestBwReps) bestBwReps = r;
+        if (dur > bestDuration) bestDuration = dur;
+        if (d > bestDistance) bestDistance = d;
+      }
+
       const e1rm = estimateOneRm(w, r);
-      if (!topSet || e1rm > bestE1rm || (e1rm === bestE1rm && r > (topSet.reps || 0))) {
-        bestE1rm = e1rm;
+      const isBetterWeighted = e1rm > bestE1rm || (e1rm === bestE1rm && e1rm > 0 && r > (topSet?.reps || 0));
+      const isBetterUnweighted = bestE1rm === 0 && e1rm === 0 && (!topSet || dur > (topSet.durationSeconds || 0) || d > (topSet.distanceMeters || 0) || r > (topSet.reps || 0));
+      if (!topSet || isBetterWeighted || isBetterUnweighted) {
+        if (e1rm > bestE1rm) bestE1rm = e1rm;
         topSet = { weightKg: w > 0 ? w : null, reps: r > 0 ? r : null, distanceMeters: d > 0 ? d : null, durationSeconds: dur > 0 ? dur : null, rpe: s.rpe ?? null, e1rm };
       }
     }
@@ -181,23 +205,36 @@ export function normalizeWorkout(workout, allWorkouts = []) {
     totalDistanceMeters += exDist;
 
     const tplId = ex.exercise_template_id || ex.title;
-    const isPR = demoPrs.has(tplId) || (hasPriorHistory && bestE1rm > 0 && priorBests.has(tplId) && bestE1rm > priorBests.get(tplId) + 0.25);
+    const prior = priorBests.get(tplId);
+    const isWeightedPR = Boolean(prior && bestE1rm > 0 && prior.bestE1rm > 0 && bestE1rm > prior.bestE1rm + 0.25);
+    const isBwRepPR = Boolean(prior && bestE1rm === 0 && bestBwReps > 0 && prior.bestReps > 0 && bestBwReps > prior.bestReps);
+    const isDurationPR = Boolean(prior && bestE1rm === 0 && bestDuration > 0 && prior.bestDuration > 0 && bestDuration > prior.bestDuration);
+    const isDistancePR = Boolean(prior && bestE1rm === 0 && bestDistance > 0 && prior.bestDistance > 0 && bestDistance > prior.bestDistance);
+    const isPR = demoPrs.has(tplId) || (hasPriorHistory && (isWeightedPR || isBwRepPR || isDurationPR || isDistancePR));
 
     // Build per-set bars for Film print
     const maxRef = topSet?.weightKg && topSet?.reps ? topSet.weightKg * Math.max(1, topSet.reps) : 1;
     let prBarPlaced = false;
-    for (const s of working) {
+    for (const s of allSets) {
       let intensity = 0.55;
-      if (s.rpe != null && Number.isFinite(Number(s.rpe))) {
-        intensity = Math.max(0.28, Math.min(0.98, (Number(s.rpe) - 4) / 6));
+      if (s.type === 'warmup') {
+        intensity = 0.28;
+      } else if (s.rpe != null && Number.isFinite(Number(s.rpe))) {
+        intensity = Math.max(0.32, Math.min(0.98, (Number(s.rpe) - 4) / 6));
       } else if (s.weight_kg > 0 && s.reps > 0) {
-        intensity = Math.max(0.32, Math.min(0.95, (s.weight_kg * s.reps) / (maxRef * 1.1)));
+        intensity = Math.max(0.34, Math.min(0.95, (s.weight_kg * s.reps) / (maxRef * 1.1)));
       } else if (s.reps > 0) {
         intensity = Math.max(0.35, Math.min(0.85, s.reps / 20));
       } else if (s.duration_seconds > 0) {
         intensity = Math.max(0.4, Math.min(0.9, s.duration_seconds / 180));
       }
-      const isTopSet = topSet && s.weight_kg === topSet.weightKg && s.reps === topSet.reps && isPR && !prBarPlaced;
+      const isTopSet =
+        isPR &&
+        !prBarPlaced &&
+        s.type !== 'warmup' &&
+        topSet &&
+        ((topSet.weightKg != null && s.weight_kg === topSet.weightKg && s.reps === topSet.reps) ||
+          (topSet.weightKg == null && ((topSet.durationSeconds != null && s.duration_seconds === topSet.durationSeconds) || (topSet.reps != null && s.reps === topSet.reps))));
       if (isTopSet) prBarPlaced = true;
       setBars.push({ v: Number(intensity.toFixed(2)), pr: isTopSet });
     }
@@ -207,7 +244,7 @@ export function normalizeWorkout(workout, allWorkouts = []) {
       templateId: tplId,
       title: String(ex.title || 'Exercise'),
       shortTitle: cleanExerciseTitle(ex.title, true),
-      sets: working.length,
+      sets: allSets.length,
       volumeKg: Math.round(exVol),
       totalReps: exReps,
       distanceMeters: exDist,
@@ -228,9 +265,10 @@ export function normalizeWorkout(workout, allWorkouts = []) {
 
   const prCount = exercises.filter((e) => e.pr).length;
 
-  // Pick headline lift: PR with highest e1RM, else highest volume weighted lift, else first exercise
+  // Pick headline lift: PR with highest e1RM, else any PR, else highest volume weighted lift, else first exercise
   const topLift =
     [...exercises].filter((e) => e.pr && e.topWeightKg).sort((a, b) => b.bestE1rm - a.bestE1rm)[0] ||
+    exercises.find((e) => e.pr) ||
     [...exercises].filter((e) => e.topWeightKg).sort((a, b) => b.volumeKg - a.volumeKg)[0] ||
     exercises[0] ||
     null;
