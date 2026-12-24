@@ -22,10 +22,16 @@ export const DEFAULT_PREFS = {
   ratio: '1:1',
   backdrop: 'concrete',
   densityMode: 'auto', // 'auto' | 'highlights' | 'all'
+  heroStat: 'auto', // 'auto' | 'top_lift' | 'sets' | 'duration'
+  accent: 'vermilion', // 'vermilion' | 'cobalt' | 'forest' | 'ochre' | 'mono'
+  surface: 'default', // 'default' | 'greenboard' | 'blueprint' | 'paper'
+  middleBlock: 'auto', // 'auto' | 'stats' | 'spotlight' | 'minimal'
   showPR: true,
   showDelta: true,
   showLog: true,
   showHandle: true,
+  showNote: false,
+  customTag: '',
   autoAttach: false, // explicit opt-in only
 };
 
@@ -141,17 +147,31 @@ export function sanitizePreferences(input = {}, base = DEFAULT_PREFS) {
   const allowedRatios = new Set(['4:5', '1:1', '9:16']);
   const allowedBackdrops = new Set(['concrete', 'charcoal', 'transparent']);
   const allowedDensity = new Set(['auto', 'highlights', 'all']);
+  const allowedHeroStat = new Set(['auto', 'top_lift', 'sets', 'duration']);
+  const allowedAccents = new Set(['vermilion', 'cobalt', 'forest', 'ochre', 'mono']);
+  const allowedSurfaces = new Set(['default', 'greenboard', 'blueprint', 'paper']);
+  const allowedMiddle = new Set(['auto', 'stats', 'spotlight', 'minimal']);
+
+  const safeCustomTag = typeof input.customTag === 'string'
+    ? input.customTag.replace(/[\x00-\x1F\x7F]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24)
+    : (typeof base.customTag === 'string' ? base.customTag : DEFAULT_PREFS.customTag);
 
   return {
-    style: allowedStyles.has(input.style) ? input.style : base.style,
-    ratio: allowedRatios.has(input.ratio) ? input.ratio : base.ratio,
-    backdrop: allowedBackdrops.has(input.backdrop) ? input.backdrop : base.backdrop,
-    densityMode: allowedDensity.has(input.densityMode) ? input.densityMode : base.densityMode,
-    showPR: typeof input.showPR === 'boolean' ? input.showPR : base.showPR,
-    showDelta: typeof input.showDelta === 'boolean' ? input.showDelta : base.showDelta,
-    showLog: typeof input.showLog === 'boolean' ? input.showLog : base.showLog,
-    showHandle: typeof input.showHandle === 'boolean' ? input.showHandle : base.showHandle,
-    autoAttach: typeof input.autoAttach === 'boolean' ? input.autoAttach : base.autoAttach,
+    style: allowedStyles.has(input.style) ? input.style : (base.style ?? DEFAULT_PREFS.style),
+    ratio: allowedRatios.has(input.ratio) ? input.ratio : (base.ratio ?? DEFAULT_PREFS.ratio),
+    backdrop: allowedBackdrops.has(input.backdrop) ? input.backdrop : (base.backdrop ?? DEFAULT_PREFS.backdrop),
+    densityMode: allowedDensity.has(input.densityMode) ? input.densityMode : (base.densityMode ?? DEFAULT_PREFS.densityMode),
+    heroStat: allowedHeroStat.has(input.heroStat) ? input.heroStat : (base.heroStat ?? DEFAULT_PREFS.heroStat),
+    accent: allowedAccents.has(input.accent) ? input.accent : (base.accent ?? DEFAULT_PREFS.accent),
+    surface: allowedSurfaces.has(input.surface) ? input.surface : (base.surface ?? DEFAULT_PREFS.surface),
+    middleBlock: allowedMiddle.has(input.middleBlock) ? input.middleBlock : (base.middleBlock ?? DEFAULT_PREFS.middleBlock),
+    showPR: typeof input.showPR === 'boolean' ? input.showPR : (base.showPR ?? DEFAULT_PREFS.showPR),
+    showDelta: typeof input.showDelta === 'boolean' ? input.showDelta : (base.showDelta ?? DEFAULT_PREFS.showDelta),
+    showLog: typeof input.showLog === 'boolean' ? input.showLog : (base.showLog ?? DEFAULT_PREFS.showLog),
+    showHandle: typeof input.showHandle === 'boolean' ? input.showHandle : (base.showHandle ?? DEFAULT_PREFS.showHandle),
+    showNote: typeof input.showNote === 'boolean' ? input.showNote : (base.showNote ?? DEFAULT_PREFS.showNote),
+    customTag: safeCustomTag,
+    autoAttach: typeof input.autoAttach === 'boolean' ? input.autoAttach : (base.autoAttach ?? DEFAULT_PREFS.autoAttach),
   };
 }
 

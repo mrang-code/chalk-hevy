@@ -157,6 +157,8 @@ export function normalizeWorkout(workout, allWorkouts = []) {
   let totalVolumeKg = 0;
   let totalReps = 0;
   let totalDistanceMeters = 0;
+  let rpeSum = 0;
+  let rpeCount = 0;
   const setBars = [];
 
   const exercises = (workout.exercises || []).map((ex, idx) => {
@@ -189,6 +191,11 @@ export function normalizeWorkout(workout, allWorkouts = []) {
         if (w <= 0 && r > bestBwReps) bestBwReps = r;
         if (dur > bestDuration) bestDuration = dur;
         if (d > bestDistance) bestDistance = d;
+        const rpeVal = Number(s.rpe);
+        if (s.rpe != null && Number.isFinite(rpeVal) && rpeVal > 0) {
+          rpeSum += rpeVal;
+          rpeCount += 1;
+        }
       }
 
       const e1rm = estimateOneRm(w, r);
@@ -286,9 +293,13 @@ export function normalizeWorkout(workout, allWorkouts = []) {
     else heroMode = 'duration';
   }
 
+  const avgRpe = rpeCount > 0 ? Number((rpeSum / rpeCount).toFixed(1)) : null;
+  const description = String(workout.description || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+
   return {
     id: workout.id,
     title: String(workout.title || 'Workout'),
+    description,
     dateShort: formatDateShort(workout.start_time || workout.created_at),
     time: formatTimeShort(workout.start_time || workout.created_at),
     durationMin,
@@ -296,6 +307,7 @@ export function normalizeWorkout(workout, allWorkouts = []) {
     volumeKg: Math.round(totalVolumeKg),
     totalReps,
     totalDistanceMeters: Math.round(totalDistanceMeters),
+    avgRpe,
     heroMode,
     deltaPct,
     prCount,

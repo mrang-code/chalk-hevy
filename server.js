@@ -108,10 +108,16 @@ async function processWebhookAttachment(event) {
       ratio: prefs.ratio,
       backdrop: prefs.backdrop,
       densityMode: prefs.densityMode,
+      heroStat: prefs.heroStat,
+      accent: prefs.accent,
+      surface: prefs.surface,
+      middleBlock: prefs.middleBlock,
       showPR: prefs.showPR,
       showDelta: prefs.showDelta,
       showLog: prefs.showLog,
       showHandle: prefs.showHandle,
+      showNote: prefs.showNote,
+      customTag: prefs.customTag,
       username: user.username,
       forHevyUpload: true,
     });
@@ -160,7 +166,12 @@ app.post('/api/webhooks/hevy', express.raw({ type: 'application/json', limit: '1
   return res.status(200).json({ ok: true, ...result });
 });
 
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '4mb' }));
+
+function sanitizeBgImage(val) {
+  if (typeof val !== 'string' || val.length > 2_500_000) return null;
+  return /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(val) ? val : null;
+}
 
 /* ---------- Health & Legal ---------- */
 app.get('/healthz', (_req, res) => {
@@ -376,8 +387,16 @@ app.post('/api/render', async (req, res) => {
     const unit = normalizeUnit(body.unit || 'kg');
     const style = ['chalk', 'poster', 'ticket', 'film', 'overlay'].includes(body.style) ? body.style : 'chalk';
     const ratio = ['4:5', '1:1', '9:16'].includes(body.ratio) ? body.ratio : '4:5';
-    const backdrop = ['concrete', 'charcoal', 'transparent'].includes(body.backdrop) ? body.backdrop : 'concrete';
+    const backdrop = ['concrete', 'charcoal', 'transparent', 'photo'].includes(body.backdrop) ? body.backdrop : 'concrete';
     const densityMode = ['auto', 'highlights', 'all'].includes(body.densityMode) ? body.densityMode : 'auto';
+    const heroStat = ['auto', 'top_lift', 'sets', 'duration'].includes(body.heroStat) ? body.heroStat : 'auto';
+    const accent = ['vermilion', 'cobalt', 'forest', 'ochre', 'mono'].includes(body.accent) ? body.accent : 'vermilion';
+    const surface = ['default', 'greenboard', 'blueprint', 'paper'].includes(body.surface) ? body.surface : 'default';
+    const middleBlock = ['auto', 'stats', 'spotlight', 'minimal'].includes(body.middleBlock) ? body.middleBlock : 'auto';
+    const customTag = typeof body.customTag === 'string'
+      ? body.customTag.replace(/[\x00-\x1F\x7F]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24)
+      : '';
+    const bgImage = sanitizeBgImage(body.bgImage);
     const hiddenIndices = Array.isArray(body.hiddenIndices) ? body.hiddenIndices.map(Number).filter(Number.isFinite) : [];
     const pinnedIndices = Array.isArray(body.pinnedIndices) ? body.pinnedIndices.map(Number).filter(Number.isFinite) : [];
 
@@ -408,10 +427,17 @@ app.post('/api/render', async (req, res) => {
       ratio,
       backdrop,
       densityMode,
+      heroStat,
+      accent,
+      surface,
+      middleBlock,
       showPR: body.showPR !== false,
       showDelta: body.showDelta !== false,
       showLog: body.showLog !== false,
       showHandle: body.showHandle !== false,
+      showNote: Boolean(body.showNote),
+      customTag,
+      bgImage,
       hiddenIndices,
       pinnedIndices,
       username,
@@ -452,17 +478,28 @@ app.post('/api/workouts/:workoutId/attach', async (req, res) => {
     const normalized = normalizeWorkout(workout, allWorkouts);
     const body = req.body || {};
 
+    const customTag = typeof body.customTag === 'string'
+      ? body.customTag.replace(/[\x00-\x1F\x7F]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24)
+      : '';
+
     const png = await renderWorkoutPng({
       workout: normalized,
       unit: normalizeUnit(body.unit || user.weightUnit || 'kg'),
       style: ['chalk', 'poster', 'ticket', 'film', 'overlay'].includes(body.style) ? body.style : 'chalk',
       ratio: ['4:5', '1:1', '9:16'].includes(body.ratio) ? body.ratio : '4:5',
-      backdrop: ['concrete', 'charcoal', 'transparent'].includes(body.backdrop) ? body.backdrop : 'concrete',
+      backdrop: ['concrete', 'charcoal', 'transparent', 'photo'].includes(body.backdrop) ? body.backdrop : 'concrete',
       densityMode: ['auto', 'highlights', 'all'].includes(body.densityMode) ? body.densityMode : 'auto',
+      heroStat: ['auto', 'top_lift', 'sets', 'duration'].includes(body.heroStat) ? body.heroStat : 'auto',
+      accent: ['vermilion', 'cobalt', 'forest', 'ochre', 'mono'].includes(body.accent) ? body.accent : 'vermilion',
+      surface: ['default', 'greenboard', 'blueprint', 'paper'].includes(body.surface) ? body.surface : 'default',
+      middleBlock: ['auto', 'stats', 'spotlight', 'minimal'].includes(body.middleBlock) ? body.middleBlock : 'auto',
       showPR: body.showPR !== false,
       showDelta: body.showDelta !== false,
       showLog: body.showLog !== false,
       showHandle: body.showHandle !== false,
+      showNote: Boolean(body.showNote),
+      customTag,
+      bgImage: sanitizeBgImage(body.bgImage),
       hiddenIndices: Array.isArray(body.hiddenIndices) ? body.hiddenIndices.map(Number).filter(Number.isFinite) : [],
       pinnedIndices: Array.isArray(body.pinnedIndices) ? body.pinnedIndices.map(Number).filter(Number.isFinite) : [],
       username: user.username,

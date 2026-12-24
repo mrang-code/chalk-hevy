@@ -886,10 +886,22 @@
     .ex-pick-row {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 8px;
       font-size: 12.5px;
       color: var(--ink-soft);
+    }
+    .ex-pick-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
       cursor: pointer;
+    }
+    .ex-pick-label span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .ex-pick-row input {
       width: 14px;
@@ -897,7 +909,97 @@
       accent-color: var(--ink);
       cursor: pointer;
       margin: 0;
+      flex-shrink: 0;
     }
+    .pin-btn {
+      background: transparent;
+      border: none;
+      padding: 2px 4px;
+      font-size: 14px;
+      line-height: 1;
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .pin-btn:hover { background: var(--subtle); color: var(--ink); }
+    .pin-btn.pinned { color: var(--vermilion); }
+
+    /* Overlay background photo bar */
+    .photo-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .photo-btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px dashed var(--border-strong);
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+    .photo-btn:hover { background: var(--subtle); color: var(--ink); border-style: solid; }
+    .photo-clear {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      padding: 4px 6px;
+    }
+    .photo-clear:hover { color: var(--ink); }
+
+    /* Color accent dots */
+    .color-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .color-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(23, 22, 20, 0.16);
+      padding: 0;
+      cursor: pointer;
+      background: var(--dot-bg, #D94626);
+      transition: box-shadow 120ms ease, transform 120ms ease;
+    }
+    @media (prefers-color-scheme: dark) {
+      .color-dot { border-color: rgba(236, 233, 226, 0.22); }
+    }
+    .color-dot:hover { transform: scale(1.06); }
+    .color-dot.active {
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.75px var(--ink);
+    }
+
+    /* Corner tag input */
+    .tag-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 120ms ease;
+    }
+    .tag-input::placeholder { color: var(--muted); }
+    .tag-input:focus { border-color: var(--border-strong); }
 
     /* Minimal Footer */
     .footer {
@@ -1051,6 +1153,13 @@
         </button>
       </div>
 
+      <!-- Overlay background photo picker (shown only for Overlay style) -->
+      <div id="photo-bar" class="photo-bar hidden">
+        <input id="photo-input" type="file" accept="image/*" class="hidden" />
+        <button id="btn-photo-pick" type="button" class="photo-btn">Add background photo</button>
+        <button id="btn-photo-clear" type="button" class="photo-clear hidden">Remove</button>
+      </div>
+
       <!-- Primary actions -->
       <div class="actions">
         <button id="btn-attach" type="button" class="btn-attach">Connect Hevy to attach</button>
@@ -1106,6 +1215,37 @@
           <p id="ratio-hevy-note" class="helper hidden"></p>
         </div>
 
+        <!-- Main stat -->
+        <div class="tray-row">
+          <div class="tray-head"><span>Main stat</span></div>
+          <div class="seg-group" role="group" aria-label="Main headline stat">
+            <button type="button" data-hero="auto" class="active">Auto</button>
+            <button type="button" data-hero="top_lift">Top lift</button>
+            <button type="button" data-hero="sets">Sets</button>
+            <button type="button" data-hero="duration">Time</button>
+          </div>
+        </div>
+
+        <!-- Color & Board -->
+        <div class="tray-row">
+          <div class="tray-head"><span>Color &amp; board</span></div>
+          <div class="tray-split">
+            <div class="color-dots" role="radiogroup" aria-label="Accent color">
+              <button type="button" class="color-dot active" data-accent="vermilion" style="--dot-bg: #D94626;" aria-label="Vermilion" title="Vermilion"></button>
+              <button type="button" class="color-dot" data-accent="cobalt" style="--dot-bg: #2E6BE6;" aria-label="Blue" title="Blue"></button>
+              <button type="button" class="color-dot" data-accent="forest" style="--dot-bg: #268C58;" aria-label="Green" title="Green"></button>
+              <button type="button" class="color-dot" data-accent="ochre" style="--dot-bg: #C98A1F;" aria-label="Gold" title="Gold"></button>
+              <button type="button" class="color-dot" data-accent="mono" style="--dot-bg: #4A4843;" aria-label="Mono" title="Mono"></button>
+            </div>
+            <div id="surface-group" class="seg-group" role="radiogroup" aria-label="Board color">
+              <button type="button" data-surface="default" class="active">Default</button>
+              <button type="button" data-surface="greenboard">Green</button>
+              <button type="button" data-surface="blueprint">Blueprint</button>
+              <button type="button" data-surface="paper">Invert</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Overlay backdrop (conditional) -->
         <div id="backdrop-group" class="tray-row hidden">
           <div class="tray-head"><span>Backdrop</span></div>
@@ -1113,6 +1253,18 @@
             <button type="button" data-backdrop="concrete" class="active">Concrete</button>
             <button type="button" data-backdrop="charcoal">Charcoal</button>
             <button type="button" data-backdrop="transparent">Transparent</button>
+            <button type="button" data-backdrop="photo">Photo</button>
+          </div>
+        </div>
+
+        <!-- Middle section (Chalk, Poster, Film) -->
+        <div id="middle-group" class="tray-row">
+          <div class="tray-head"><span>Middle section</span></div>
+          <div class="seg-group" role="group" aria-label="Middle section layout">
+            <button type="button" data-middle="auto" class="active">Default</button>
+            <button type="button" data-middle="stats">Stats</button>
+            <button type="button" data-middle="spotlight">Top lift</button>
+            <button type="button" data-middle="minimal">Minimal</button>
           </div>
         </div>
 
@@ -1135,13 +1287,23 @@
 
         <!-- Show on print pill toggles -->
         <div class="tray-row">
-          <div class="tray-head"><span>Show on print</span></div>
-          <div class="pill-toggles" role="group" aria-label="Print details">
+          <div class="tray-head"><span>Show on card</span></div>
+          <div class="pill-toggles" role="group" aria-label="Card details">
             <button type="button" class="chip-toggle" data-pref="showPR" aria-pressed="true">PR badge</button>
             <button type="button" class="chip-toggle" data-pref="showDelta" aria-pressed="true">30d delta</button>
             <button type="button" class="chip-toggle" data-pref="showLog" aria-pressed="true">Exercise log</button>
             <button type="button" class="chip-toggle" data-pref="showHandle" aria-pressed="true">@handle</button>
+            <button type="button" class="chip-toggle" data-pref="showNote" aria-pressed="false">Workout note</button>
           </div>
+        </div>
+
+        <!-- Custom corner tag -->
+        <div class="tray-row">
+          <div class="tray-head">
+            <span>Corner tag</span>
+            <span class="mono tabular" id="tag-count">0/24</span>
+          </div>
+          <input id="tag-input" type="text" class="tag-input" maxlength="24" placeholder="Optional corner tag (e.g. PREP WK 6)" aria-label="Corner tag" />
         </div>
       </section>
     </main>
@@ -1175,13 +1337,21 @@
         ratio: '1:1',
         backdrop: 'concrete',
         densityMode: 'auto',
+        heroStat: 'auto',
+        accent: 'vermilion',
+        surface: 'default',
+        middleBlock: 'auto',
         unit: 'kg',
         showPR: true,
         showDelta: true,
         showLog: true,
         showHandle: true,
+        showNote: false,
+        customTag: '',
         autoAttach: false,
         hiddenIndices: [],
+        pinnedIndices: [],
+        bgImage: null,
         lastPngUrl: null,
         lastPngBlob: null,
         justAttachedId: null,
@@ -1193,6 +1363,33 @@
       let renderSeq = 0;
       let renderTimer = null;
       let statusTimer = null;
+      let tagTimer = null;
+
+      function buildRenderPayload(w, forHevyUpload) {
+        const usePhoto = state.style === 'overlay' && state.backdrop === 'photo' && state.bgImage;
+        return {
+          workoutId: w.id,
+          unit: state.unit,
+          style: state.style,
+          ratio: state.ratio,
+          backdrop: state.backdrop === 'photo' && !usePhoto ? 'concrete' : state.backdrop,
+          densityMode: state.densityMode,
+          heroStat: state.heroStat,
+          accent: state.accent,
+          surface: state.surface,
+          middleBlock: state.middleBlock,
+          showPR: state.showPR,
+          showDelta: state.showDelta,
+          showLog: state.showLog,
+          showHandle: state.showHandle,
+          showNote: state.showNote,
+          customTag: state.customTag,
+          bgImage: usePhoto ? state.bgImage : null,
+          hiddenIndices: state.hiddenIndices,
+          pinnedIndices: state.pinnedIndices,
+          forHevyUpload: Boolean(forHevyUpload),
+        };
+      }
 
       function setStatus(msg, tone) {
         const el = document.getElementById('status-line');
@@ -1286,6 +1483,12 @@
           b.setAttribute('aria-selected', String(active));
         });
 
+        // Overlay photo bar (shown only on Overlay)
+        const photoBar = document.getElementById('photo-bar');
+        photoBar.classList.toggle('hidden', state.style !== 'overlay');
+        document.getElementById('btn-photo-pick').textContent = state.bgImage ? 'Change photo' : 'Add background photo';
+        document.getElementById('btn-photo-clear').classList.toggle('hidden', !state.bgImage);
+
         // Attach CTA
         const w = getCurrentWorkout();
         const attachBtn = document.getElementById('btn-attach');
@@ -1342,10 +1545,33 @@
           ratioNote.textContent = `Saves in ${state.ratio}. Hevy posts attach in 1:1 square so nothing crops.`;
         }
 
+        // Main stat
+        document.querySelectorAll('[data-hero]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.hero === state.heroStat);
+        });
+
+        // Accent color & Board surface
+        document.querySelectorAll('[data-accent]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.accent === state.accent);
+        });
+        document.getElementById('surface-group').classList.toggle('hidden', state.style === 'overlay');
+        document.querySelectorAll('[data-surface]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.surface === state.surface);
+        });
+
         // Overlay backdrop (conditional)
         document.getElementById('backdrop-group').classList.toggle('hidden', state.style !== 'overlay');
         document.querySelectorAll('[data-backdrop]').forEach((b) => {
           b.classList.toggle('active', b.dataset.backdrop === state.backdrop);
+          if (b.dataset.backdrop === 'photo') {
+            b.textContent = state.bgImage ? 'Photo' : 'Photo…';
+          }
+        });
+
+        // Middle section (Chalk, Poster, Film)
+        document.getElementById('middle-group').classList.toggle('hidden', state.style === 'ticket' || state.style === 'overlay');
+        document.querySelectorAll('[data-middle]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.middle === state.middleBlock);
         });
 
         // Density group (hidden for Film and Overlay)
@@ -1358,20 +1584,25 @@
           b.classList.toggle('active', b.dataset.density === state.densityMode);
         });
 
-        // Exercise picker
+        // Exercise picker with show/hide checkbox and spotlight pin star
         const picker = document.getElementById('ex-picker');
         picker.classList.toggle('open', state.pickerOpen);
         document.getElementById('btn-pick-toggle').textContent = state.pickerOpen ? 'Done' : 'Choose lifts';
         if (w && state.pickerOpen) {
           const hiddenSet = new Set(state.hiddenIndices);
+          const pinnedSet = new Set(state.pinnedIndices);
           picker.innerHTML = w.exercises
             .map((ex) => {
               const checked = !hiddenSet.has(ex.index);
+              const isPinned = pinnedSet.has(ex.index);
               return `
-                <label class="ex-pick-row">
-                  <input type="checkbox" data-ex-idx="${ex.index}" ${checked ? 'checked' : ''} />
-                  <span title="${esc(ex.title)}">${esc(ex.shortTitle)}${ex.pr ? ' ★' : ''}</span>
-                </label>
+                <div class="ex-pick-row">
+                  <label class="ex-pick-label">
+                    <input type="checkbox" data-ex-idx="${ex.index}" ${checked ? 'checked' : ''} />
+                    <span title="${esc(ex.title)}">${esc(ex.shortTitle)}${ex.pr ? ' · PR' : ''}</span>
+                  </label>
+                  <button type="button" class="pin-btn${isPinned ? ' pinned' : ''}" data-pin-idx="${ex.index}" title="${isPinned ? 'Unpin spotlight lift' : 'Pin as featured lift'}" aria-label="${isPinned ? 'Unpin' : 'Pin'} ${esc(ex.shortTitle)}" aria-pressed="${isPinned}">${isPinned ? '★' : '☆'}</button>
+                </div>
               `;
             })
             .join('');
@@ -1380,8 +1611,25 @@
               const i = Number(chk.dataset.exIdx);
               const set = new Set(state.hiddenIndices);
               if (chk.checked) set.delete(i);
-              else set.add(i);
+              else {
+                set.add(i);
+                state.pinnedIndices = state.pinnedIndices.filter((p) => p !== i);
+              }
               state.hiddenIndices = [...set];
+              renderControls();
+              scheduleRender();
+            });
+          });
+          picker.querySelectorAll('button[data-pin-idx]').forEach((pb) => {
+            pb.addEventListener('click', () => {
+              const i = Number(pb.dataset.pinIdx);
+              if (state.pinnedIndices.includes(i)) {
+                state.pinnedIndices = [];
+              } else {
+                state.pinnedIndices = [i];
+                state.hiddenIndices = state.hiddenIndices.filter((h) => h !== i);
+              }
+              renderControls();
               scheduleRender();
             });
           });
@@ -1391,6 +1639,13 @@
         document.querySelectorAll('button[data-pref]').forEach((btn) => {
           btn.setAttribute('aria-pressed', String(Boolean(state[btn.dataset.pref])));
         });
+
+        // Corner tag input
+        const tagInput = document.getElementById('tag-input');
+        if (document.activeElement !== tagInput && tagInput.value !== state.customTag) {
+          tagInput.value = state.customTag;
+        }
+        document.getElementById('tag-count').textContent = `${state.customTag.length}/24`;
       }
 
       function renderStage() {
@@ -1475,20 +1730,7 @@
           const res = await fetch('/api/render', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              workoutId: w.id,
-              unit: state.unit,
-              style: state.style,
-              ratio: state.ratio,
-              backdrop: state.backdrop,
-              densityMode: state.densityMode,
-              showPR: state.showPR,
-              showDelta: state.showDelta,
-              showLog: state.showLog,
-              showHandle: state.showHandle,
-              hiddenIndices: state.hiddenIndices,
-              forHevyUpload: state.view === 'hevy',
-            }),
+            body: JSON.stringify(buildRenderPayload(w, state.view === 'hevy')),
           });
           if (!res.ok) throw new Error('Render failed');
           const blob = await res.blob();
@@ -1510,21 +1752,13 @@
         btn.disabled = true;
         btn.innerHTML = 'Attaching…';
         try {
+          const payload = buildRenderPayload(w, true);
+          delete payload.workoutId;
+          delete payload.forHevyUpload;
           const res = await fetch(`/api/workouts/${encodeURIComponent(w.id)}/attach`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              unit: state.unit,
-              style: state.style,
-              ratio: state.ratio,
-              backdrop: state.backdrop,
-              densityMode: state.densityMode,
-              showPR: state.showPR,
-              showDelta: state.showDelta,
-              showLog: state.showLog,
-              showHandle: state.showHandle,
-              hiddenIndices: state.hiddenIndices,
-            }),
+            body: JSON.stringify(payload),
           });
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || 'Upload failed');
@@ -1549,6 +1783,7 @@
         if (!id || id === state.workoutId) return;
         state.workoutId = id;
         state.hiddenIndices = [];
+        state.pinnedIndices = [];
         state.confirmOpen = false;
         renderControls();
         scheduleRender();
@@ -1562,6 +1797,41 @@
         a.download = `chalk-${w.id}-${state.style}${suffix}-${state.ratio.replace(':', 'x')}.png`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function resizeImageToDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const maxLong = 1440;
+              let w = img.naturalWidth;
+              let h = img.naturalHeight;
+              if (w > maxLong || h > maxLong) {
+                const scale = maxLong / Math.max(w, h);
+                w = Math.max(1, Math.round(w * scale));
+                h = Math.max(1, Math.round(h * scale));
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+              resolve(dataUrl);
+            } catch (e) {
+              reject(e);
+            } finally {
+              URL.revokeObjectURL(url);
+            }
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('Could not read that image'));
+          };
+          img.src = url;
+        });
       }
 
       async function loadInitialData() {
@@ -1587,7 +1857,7 @@
           state.unit = state.profile.weightUnit || 'kg';
 
           const prefs = statusData.preferences || {};
-          ['style', 'ratio', 'backdrop', 'densityMode', 'showPR', 'showDelta', 'showLog', 'showHandle', 'autoAttach'].forEach((k) => {
+          ['style', 'ratio', 'backdrop', 'densityMode', 'heroStat', 'accent', 'surface', 'middleBlock', 'showPR', 'showDelta', 'showLog', 'showHandle', 'showNote', 'customTag', 'autoAttach'].forEach((k) => {
             if (prefs[k] !== undefined) state[k] = prefs[k];
           });
 
@@ -1665,20 +1935,7 @@
             const res = await fetch('/api/render', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                workoutId: w.id,
-                unit: state.unit,
-                style: state.style,
-                ratio: state.ratio,
-                backdrop: state.backdrop,
-                densityMode: state.densityMode,
-                showPR: state.showPR,
-                showDelta: state.showDelta,
-                showLog: state.showLog,
-                showHandle: state.showHandle,
-                hiddenIndices: state.hiddenIndices,
-                forHevyUpload: false,
-              }),
+              body: JSON.stringify(buildRenderPayload(w, false)),
             });
             if (!res.ok) throw new Error('Render failed');
             const freshBlob = await res.blob();
@@ -1734,13 +1991,89 @@
         });
       });
 
-      document.querySelectorAll('[data-backdrop]').forEach((btn) => {
+      document.querySelectorAll('[data-hero]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          state.backdrop = btn.dataset.backdrop;
-          savePrefsIfConnected({ backdrop: state.backdrop });
+          state.heroStat = btn.dataset.hero;
+          savePrefsIfConnected({ heroStat: state.heroStat });
           renderControls();
           scheduleRender();
         });
+      });
+
+      document.querySelectorAll('[data-accent]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.accent = btn.dataset.accent;
+          savePrefsIfConnected({ accent: state.accent });
+          renderControls();
+          scheduleRender();
+        });
+      });
+
+      document.querySelectorAll('[data-surface]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.surface = btn.dataset.surface;
+          savePrefsIfConnected({ surface: state.surface });
+          renderControls();
+          scheduleRender();
+        });
+      });
+
+      document.querySelectorAll('[data-middle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.middleBlock = btn.dataset.middle;
+          savePrefsIfConnected({ middleBlock: state.middleBlock });
+          renderControls();
+          scheduleRender();
+        });
+      });
+
+      document.querySelectorAll('[data-backdrop]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.backdrop;
+          if (val === 'photo' && !state.bgImage) {
+            document.getElementById('photo-input').click();
+            return;
+          }
+          state.backdrop = val;
+          if (val !== 'photo') savePrefsIfConnected({ backdrop: state.backdrop });
+          renderControls();
+          scheduleRender();
+        });
+      });
+
+      document.getElementById('btn-photo-pick').addEventListener('click', () => {
+        document.getElementById('photo-input').click();
+      });
+      document.getElementById('btn-photo-clear').addEventListener('click', () => {
+        state.bgImage = null;
+        if (state.backdrop === 'photo') state.backdrop = 'concrete';
+        document.getElementById('photo-input').value = '';
+        renderControls();
+        scheduleRender();
+      });
+      document.getElementById('photo-input').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const dataUrl = await resizeImageToDataUrl(file);
+          state.bgImage = dataUrl;
+          state.backdrop = 'photo';
+          renderControls();
+          scheduleRender();
+          setStatus('Background photo added (used only for this card, never saved).', 'ok');
+        } catch {
+          setStatus('Could not load that image. Try a JPG or PNG photo.', 'err');
+        }
+      });
+
+      document.getElementById('tag-input').addEventListener('input', (e) => {
+        state.customTag = String(e.target.value || '').slice(0, 24);
+        document.getElementById('tag-count').textContent = `${state.customTag.length}/24`;
+        clearTimeout(tagTimer);
+        tagTimer = setTimeout(() => {
+          savePrefsIfConnected({ customTag: state.customTag.trim() });
+          scheduleRender();
+        }, 350);
       });
 
       document.querySelectorAll('[data-density]').forEach((btn) => {
