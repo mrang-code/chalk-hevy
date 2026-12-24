@@ -370,7 +370,7 @@ app.post('/api/render', async (req, res) => {
     const body = req.body || {};
     const workoutId = String(body.workoutId || DEMO_WORKOUTS[0].id);
     const unit = normalizeUnit(body.unit || 'kg');
-    const style = ['poster', 'ticket', 'film', 'overlay'].includes(body.style) ? body.style : 'poster';
+    const style = ['chalk', 'poster', 'ticket', 'film', 'overlay'].includes(body.style) ? body.style : 'chalk';
     const ratio = ['4:5', '1:1', '9:16'].includes(body.ratio) ? body.ratio : '4:5';
     const backdrop = ['concrete', 'charcoal', 'transparent'].includes(body.backdrop) ? body.backdrop : 'concrete';
     const densityMode = ['auto', 'highlights', 'all'].includes(body.densityMode) ? body.densityMode : 'auto';
@@ -451,7 +451,7 @@ app.post('/api/workouts/:workoutId/attach', async (req, res) => {
     const png = await renderWorkoutPng({
       workout: normalized,
       unit: normalizeUnit(body.unit || user.weightUnit || 'kg'),
-      style: ['poster', 'ticket', 'film', 'overlay'].includes(body.style) ? body.style : 'poster',
+      style: ['chalk', 'poster', 'ticket', 'film', 'overlay'].includes(body.style) ? body.style : 'chalk',
       ratio: ['4:5', '1:1', '9:16'].includes(body.ratio) ? body.ratio : '4:5',
       backdrop: ['concrete', 'charcoal', 'transparent'].includes(body.backdrop) ? body.backdrop : 'concrete',
       densityMode: ['auto', 'highlights', 'all'].includes(body.densityMode) ? body.densityMode : 'auto',

@@ -18,7 +18,7 @@ let cachedKey = null;
 let keyInitPromise = null;
 
 export const DEFAULT_PREFS = {
-  style: 'poster',
+  style: 'chalk',
   ratio: '1:1',
   backdrop: 'concrete',
   densityMode: 'auto', // 'auto' | 'highlights' | 'all'
@@ -137,7 +137,7 @@ export async function verifySessionToken(token) {
 }
 
 export function sanitizePreferences(input = {}, base = DEFAULT_PREFS) {
-  const allowedStyles = new Set(['poster', 'ticket', 'film', 'overlay']);
+  const allowedStyles = new Set(['chalk', 'poster', 'ticket', 'film', 'overlay']);
   const allowedRatios = new Set(['4:5', '1:1', '9:16']);
   const allowedBackdrops = new Set(['concrete', 'charcoal', 'transparent']);
   const allowedDensity = new Set(['auto', 'highlights', 'all']);

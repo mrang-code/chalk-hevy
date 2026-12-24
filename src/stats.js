@@ -236,7 +236,7 @@ export function normalizeWorkout(workout, allWorkouts = []) {
         ((topSet.weightKg != null && s.weight_kg === topSet.weightKg && s.reps === topSet.reps) ||
           (topSet.weightKg == null && ((topSet.durationSeconds != null && s.duration_seconds === topSet.durationSeconds) || (topSet.reps != null && s.reps === topSet.reps))));
       if (isTopSet) prBarPlaced = true;
-      setBars.push({ v: Number(intensity.toFixed(2)), pr: isTopSet });
+      setBars.push({ v: Number(intensity.toFixed(2)), pr: isTopSet, isWarmup: s.type === 'warmup' });
     }
 
     return {

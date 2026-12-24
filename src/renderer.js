@@ -740,10 +740,402 @@ function buildOverlayTree({ workout, width, height, ratio, unit, opts, username,
   );
 }
 
+/* ---------- 5. CHALK (Signature Matte Slate + Hand-Tallied Set Marks) ---------- */
+function buildSlateDustSvg(width, height) {
+  const dots = [];
+  // Deterministic subtle chalk-dust grain (zero Math.random, very faint texture)
+  for (let i = 0; i < 160; i++) {
+    const px = ((i * 197 + 43) % 997) / 997 * width;
+    const py = ((i * 313 + 71) % 991) / 991 * height;
+    const r = (i % 5 === 0) ? 2.1 : (i % 3 === 0) ? 1.4 : 0.9;
+    const op = (i % 7 === 0) ? 0.085 : (i % 3 === 0) ? 0.05 : 0.032;
+    dots.push({
+      type: 'circle',
+      props: { cx: px.toFixed(1), cy: py.toFixed(1), r: r.toFixed(1), fill: `rgba(244,241,234,${op})` },
+    });
+  }
+  return {
+    type: 'svg',
+    props: {
+      width,
+      height,
+      viewBox: `0 0 ${width} ${height}`,
+      style: { position: 'absolute', top: 0, left: 0, display: 'flex' },
+      children: dots,
+    },
+  };
+}
+
+function buildChalkTallySvg(bars, maxWidth, showPR) {
+  const count = Math.max(1, Math.min(60, bars.length));
+  const twoRows = count > 30;
+  const gates = [];
+  for (let i = 0; i < count; i += 5) {
+    gates.push(bars.slice(i, i + 5));
+  }
+
+  const strokeH = twoRows ? 56 : 82;
+  const strokeW = twoRows ? 5 : 6.2;
+  const barGap = twoRows ? 14 : 18;
+  const gateW = barGap * 3 + strokeW;
+  const gateGap = twoRows ? 30 : 40;
+  const rowGap = 28;
+  const padY = 12;
+  const maxGatesPerRow = twoRows ? Math.ceil(gates.length / 2) : gates.length;
+
+  const naturalRowW = maxGatesPerRow * gateW + Math.max(0, maxGatesPerRow - 1) * gateGap;
+  const scale = naturalRowW > maxWidth ? maxWidth / naturalRowW : 1;
+  const drawGateW = gateW * scale;
+  const drawGateGap = gateGap * scale;
+  const drawBarGap = barGap * scale;
+  const svgW = Math.round(maxGatesPerRow * drawGateW + Math.max(0, maxGatesPerRow - 1) * drawGateGap + 24);
+  const svgH = twoRows ? Math.round(strokeH * 2 + rowGap + padY * 2) : Math.round(strokeH + padY * 2);
+
+  const colorFor = (bar) => {
+    if (showPR && bar?.pr) return '#E85438';
+    if (bar?.isWarmup) return 'rgba(244,241,234,0.34)';
+    return '#F4F1EA';
+  };
+
+  const lines = [];
+  gates.forEach((gate, gIdx) => {
+    const row = twoRows && gIdx >= maxGatesPerRow ? 1 : 0;
+    const col = twoRows ? gIdx % maxGatesPerRow : gIdx;
+    const gx = 12 + col * (drawGateW + drawGateGap);
+    const gy = padY + row * (strokeH + rowGap);
+
+    // First 4 upright tally strokes
+    for (let j = 0; j < Math.min(4, gate.length); j++) {
+      const idx = gIdx * 5 + j;
+      const topJitter = ((idx * 17) % 5) - 2;       // -2..+2 px
+      const botJitter = ((idx * 23) % 5) - 2;       // -2..+2 px
+      const slant = (((idx * 13) % 7) - 3) * 0.9;   // -2.7..+2.7 px
+      const xBase = gx + j * drawBarGap + strokeW * 0.5;
+      lines.push({
+        type: 'line',
+        props: {
+          x1: (xBase + slant).toFixed(1),
+          y1: (gy + topJitter).toFixed(1),
+          x2: (xBase - slant * 0.7).toFixed(1),
+          y2: (gy + strokeH + botJitter).toFixed(1),
+          stroke: colorFor(gate[j]),
+          strokeWidth: (strokeW * Math.max(0.78, scale)).toFixed(1),
+          strokeLinecap: 'round',
+        },
+      });
+    }
+
+    // 5th diagonal slash across the gate
+    if (gate.length >= 5) {
+      const idx = gIdx * 5 + 4;
+      const yShift = (((idx * 11) % 5) - 2) * 1.4;
+      lines.push({
+        type: 'line',
+        props: {
+          x1: (gx - 7 * scale).toFixed(1),
+          y1: (gy + strokeH * 0.74 + yShift).toFixed(1),
+          x2: (gx + drawGateW + 5 * scale).toFixed(1),
+          y2: (gy + strokeH * 0.24 - yShift * 0.6).toFixed(1),
+          stroke: colorFor(gate[4]),
+          strokeWidth: (strokeW * Math.max(0.82, scale)).toFixed(1),
+          strokeLinecap: 'round',
+        },
+      });
+    }
+  });
+
+  return {
+    type: 'svg',
+    props: {
+      width: svgW,
+      height: svgH,
+      viewBox: `0 0 ${svgW} ${svgH}`,
+      style: { display: 'flex' },
+      children: lines,
+    },
+  };
+}
+
+function buildCornerTick(top, left, right, bottom) {
+  const pos = {};
+  if (top !== null) pos.top = top;
+  if (left !== null) pos.left = left;
+  if (right !== null) pos.right = right;
+  if (bottom !== null) pos.bottom = bottom;
+  return h('div', { position: 'absolute', width: 16, height: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', ...pos }, [
+    h('div', { position: 'absolute', width: 14, height: 1.5, backgroundColor: 'rgba(244,241,234,0.34)' }),
+    h('div', { position: 'absolute', width: 1.5, height: 14, backgroundColor: 'rgba(244,241,234,0.34)' }),
+  ]);
+}
+
+function buildChalkTree({ workout, width, height, ratio, unit, opts, username }) {
+  const isSquare = ratio === '1:1';
+  const isStory = ratio === '9:16';
+  const frameInset = isSquare ? 36 : 42;
+  const padX = isSquare ? 52 : 58;
+  const padY = isSquare ? 46 : isStory ? 72 : 56;
+  const innerW = width - frameInset * 2 - padX * 2;
+  const hero = heroCopy(workout, unit);
+  const delta = opts.showDelta ? deltaText(workout.deltaPct) : null;
+  const headline = opts.showPR ? headlineLiftText(workout, unit) : null;
+  const hasPrStroke = opts.showPR && workout.setBars.some((b) => b.pr);
+  const hasWarmupStroke = workout.setBars.some((b) => b.isWarmup);
+
+  const totalEx = workout.exercises.length;
+  const density = opts.densityMode || 'auto';
+  const allowTwoCol = density !== 'highlights' && (totalEx >= 6 && (totalEx <= 8 || density === 'all'));
+  const maxItems = density === 'highlights'
+    ? 4
+    : allowTwoCol
+      ? (isStory ? 12 : 8)
+      : isSquare
+        ? 5
+        : isStory
+          ? 6
+          : 5;
+  const { items, hiddenCount } = selectExercises(workout.exercises, maxItems, opts);
+  const useTwoCol = allowTwoCol && items.length >= 6;
+  const heroFontSize = isSquare ? 148 : isStory ? 186 : 176;
+
+  const renderChalkRow = (ex, compact = false) =>
+    h(
+      'div',
+      {
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'baseline',
+        justifyContent: 'space-between',
+        width: '100%',
+        paddingBottom: compact ? (isSquare ? 7 : 9) : (isSquare ? 8 : 10),
+      },
+      [
+        h('div', { display: 'flex', flexDirection: 'row', alignItems: 'baseline', gap: 9 }, [
+          h(
+            'div',
+            { fontSize: compact ? 21 : (isSquare ? 23 : 26), fontWeight: 400, color: '#F4F1EA' },
+            truncateText(ex.shortTitle, compact ? 18 : 28)
+          ),
+          opts.showPR && ex.pr
+            ? h('div', { fontSize: compact ? 15 : 17, fontWeight: 700, fontFamily: 'PlexMono', color: '#E85438', letterSpacing: '0.06em' }, 'PR')
+            : null,
+        ].filter(Boolean)),
+        h(
+          'div',
+          { fontSize: compact ? 19 : (isSquare ? 21 : 24), fontWeight: 400, fontFamily: 'PlexMono', color: 'rgba(244,241,234,0.58)' },
+          formatExerciseMetric(ex, unit)
+        ),
+      ]
+    );
+
+  let logNode = null;
+  if (opts.showLog && items.length > 0) {
+    if (useTwoCol) {
+      const splitIdx = Math.ceil(items.length / 2);
+      const left = items.slice(0, splitIdx);
+      const right = items.slice(splitIdx);
+      logNode = h('div', { display: 'flex', flexDirection: 'column', width: '100%', gap: 6 }, [
+        h('div', { display: 'flex', flexDirection: 'row', justifyContent: 'space-between', width: '100%', gap: 40 }, [
+          h('div', { display: 'flex', flexDirection: 'column', flex: 1 }, left.map((ex) => renderChalkRow(ex, true))),
+          h('div', { display: 'flex', flexDirection: 'column', flex: 1 }, right.map((ex) => renderChalkRow(ex, true))),
+        ]),
+        hiddenCount > 0
+          ? h('div', { display: 'flex', fontSize: 18, fontFamily: 'PlexMono', color: 'rgba(244,241,234,0.45)', marginTop: 2 }, `+ ${hiddenCount} MORE`)
+          : null,
+      ].filter(Boolean));
+    } else {
+      logNode = h('div', { display: 'flex', flexDirection: 'column', width: '100%' }, [
+        ...items.map((ex) => renderChalkRow(ex, false)),
+        hiddenCount > 0
+          ? h('div', { display: 'flex', fontSize: 19, fontFamily: 'PlexMono', color: 'rgba(244,241,234,0.45)', marginTop: 3 }, `+ ${hiddenCount} MORE`)
+          : null,
+      ].filter(Boolean));
+    }
+  }
+
+  return h(
+    'div',
+    {
+      position: 'relative',
+      display: 'flex',
+      width,
+      height,
+      backgroundColor: '#161719',
+      color: '#F4F1EA',
+      fontFamily: 'Inter',
+      padding: frameInset,
+    },
+    [
+      buildSlateDustSvg(width, height),
+
+      // Architectural corner registration ticks
+      buildCornerTick(frameInset - 8, frameInset - 8, null, null),
+      buildCornerTick(frameInset - 8, null, frameInset - 8, null),
+      buildCornerTick(null, frameInset - 8, null, frameInset - 8),
+      buildCornerTick(null, null, frameInset - 8, frameInset - 8),
+
+      // Inset slate frame
+      h(
+        'div',
+        {
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          flex: 1,
+          border: '1.5px solid rgba(244,241,234,0.16)',
+          paddingLeft: padX,
+          paddingRight: padX,
+          paddingTop: padY,
+          paddingBottom: padY,
+        },
+        [
+          // Top header
+          h(
+            'div',
+            {
+              display: 'flex',
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'baseline',
+              paddingBottom: isSquare ? 16 : 22,
+              borderBottom: '1.5px solid rgba(244,241,234,0.18)',
+            },
+            [
+              h('div', { fontSize: isSquare ? 31 : 35, fontWeight: 500, letterSpacing: '-0.02em', color: '#F4F1EA' }, truncateText(workout.title, 26)),
+              h('div', { fontFamily: 'PlexMono', fontSize: isSquare ? 18 : 20, letterSpacing: '0.12em', color: 'rgba(244,241,234,0.52)' }, `${workout.dateShort} · ${workout.durationMin}M`),
+            ]
+          ),
+
+          // Hero tonnage + tilted dry-ink PR stamp
+          h(
+            'div',
+            {
+              display: 'flex',
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'flex-start',
+              width: '100%',
+            },
+            [
+              h('div', { display: 'flex', flexDirection: 'column' }, [
+                h('div', { fontSize: heroFontSize, fontWeight: 700, lineHeight: 0.94, letterSpacing: '-0.045em', color: '#F4F1EA' }, hero.value),
+                h('div', { display: 'flex', flexDirection: 'row', alignItems: 'baseline', gap: 22, marginTop: isSquare ? 14 : 20 }, [
+                  h('div', { fontSize: isSquare ? 26 : 30, fontWeight: 500, color: '#F4F1EA' }, hero.label),
+                  delta ? h('div', { fontSize: isSquare ? 22 : 25, fontFamily: 'PlexMono', color: 'rgba(244,241,234,0.55)' }, delta) : null,
+                ].filter(Boolean)),
+                headline
+                  ? h(
+                      'div',
+                      {
+                        fontSize: isSquare ? 22 : 25,
+                        fontWeight: 500,
+                        color: workout.prCount > 0 ? '#E85438' : 'rgba(244,241,234,0.6)',
+                        marginTop: isSquare ? 12 : 16,
+                      },
+                      truncateText(headline, 40)
+                    )
+                  : null,
+              ]),
+
+              opts.showPR && workout.prCount > 0
+                ? h(
+                    'div',
+                    {
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      paddingLeft: 20,
+                      paddingRight: 20,
+                      paddingTop: 10,
+                      paddingBottom: 10,
+                      border: '3px solid #E85438',
+                      borderRadius: 4,
+                      transform: 'rotate(-4deg)',
+                      marginTop: 16,
+                    },
+                    [
+                      h('div', { fontFamily: 'PlexMono', fontSize: 32, fontWeight: 700, color: '#E85438', letterSpacing: '0.06em', lineHeight: 1 }, `${workout.prCount} PR`),
+                      h('div', { fontFamily: 'PlexMono', fontSize: 13, color: '#E85438', letterSpacing: '0.18em', marginTop: 4 }, 'NEW MARK'),
+                    ]
+                  )
+                : h(
+                    'div',
+                    { fontFamily: 'PlexMono', fontSize: 19, letterSpacing: '0.14em', color: 'rgba(244,241,234,0.44)', marginTop: 22 },
+                    `${workout.sets} SETS`
+                  ),
+            ]
+          ),
+
+          // Signature hand-tallied chalk set band
+          h(
+            'div',
+            {
+              display: 'flex',
+              flexDirection: 'column',
+              width: '100%',
+              paddingTop: isSquare ? 16 : 24,
+              paddingBottom: isSquare ? 16 : 24,
+              borderTop: '1px solid rgba(244,241,234,0.14)',
+              borderBottom: '1px solid rgba(244,241,234,0.14)',
+              gap: 14,
+            },
+            [
+              h('div', { display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, [
+                h('div', { fontFamily: 'PlexMono', fontSize: 17, letterSpacing: '0.16em', color: 'rgba(244,241,234,0.48)' }, `SET TALLY · ${workout.sets} TOTAL`),
+                hasPrStroke || hasWarmupStroke
+                  ? h('div', { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 18, fontFamily: 'PlexMono', fontSize: 15, letterSpacing: '0.12em', color: 'rgba(244,241,234,0.46)' }, [
+                      hasWarmupStroke
+                        ? h('div', { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 7 }, [
+                            h('div', { width: 10, height: 10, borderRadius: 2, backgroundColor: 'rgba(244,241,234,0.34)' }),
+                            h('div', {}, 'WARM'),
+                          ])
+                        : null,
+                      hasPrStroke
+                        ? h('div', { display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 7 }, [
+                            h('div', { width: 10, height: 10, borderRadius: 2, backgroundColor: '#E85438' }),
+                            h('div', { color: '#E85438' }, 'PR'),
+                          ])
+                        : null,
+                    ].filter(Boolean))
+                  : null,
+              ].filter(Boolean)),
+              buildChalkTallySvg(workout.setBars, innerW, opts.showPR),
+            ]
+          ),
+
+          // Exercise log + signature footer
+          h('div', { display: 'flex', flexDirection: 'column', width: '100%', gap: isSquare ? 14 : 20 }, [
+            logNode,
+            h(
+              'div',
+              {
+                display: 'flex',
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'baseline',
+                paddingTop: isSquare ? 14 : 18,
+                borderTop: '1px solid rgba(244,241,234,0.16)',
+              },
+              [
+                h(
+                  'div',
+                  { fontFamily: 'PlexMono', fontSize: 18, letterSpacing: '0.14em', color: 'rgba(244,241,234,0.5)' },
+                  opts.showHandle && username ? `@${username.toUpperCase()}` : `${workout.exercises.length} MOVEMENTS`
+                ),
+                h('div', { fontSize: 24, fontWeight: 700, letterSpacing: '-0.03em', color: '#F4F1EA' }, 'chalk'),
+              ]
+            ),
+          ].filter(Boolean)),
+        ]
+      ),
+    ]
+  );
+}
+
 export async function renderWorkoutPng({
   workout,
   unit = 'kg',
-  style = 'poster',
+  style = 'chalk',
   ratio = '1:1',
   backdrop = 'concrete',
   densityMode = 'auto',
@@ -773,7 +1165,8 @@ export async function renderWorkoutPng({
   const payload = { workout, width, height, ratio: safeRatio, unit: safeUnit, opts, username, forHevyUpload };
 
   let tree;
-  if (style === 'ticket') tree = buildTicketTree(payload);
+  if (style === 'chalk') tree = buildChalkTree(payload);
+  else if (style === 'ticket') tree = buildTicketTree(payload);
   else if (style === 'film') tree = buildFilmTree(payload);
   else if (style === 'overlay') tree = buildOverlayTree(payload);
   else tree = buildPosterTree(payload);
