@@ -1,0 +1,23 @@
+{
+  "name": "chalk-hevy",
+  "version": "1.0.0",
+  "description": "Minimal editorial workout prints for Hevy — auto-attached via webhook or exported as PNG.",
+  "type": "module",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check src/demo.js && node --check src/stats.js && node --check src/renderer.js && node --check src/store.js && node --check src/hevy.js"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.2.5",
+    "@fontsource/inter": "^5.2.5",
+    "@resvg/resvg-js": "^2.6.2",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.1.0",
+    "firebase-admin": "^13.4.0",
+    "satori": "^0.12.2"
+  }
+}

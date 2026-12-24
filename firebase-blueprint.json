@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "ChalkUser": {
+      "title": "Chalk User",
+      "description": "Connected Hevy user account, encrypted OAuth tokens, and print preferences. Managed exclusively by the server.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Hevy user UUID returned from token exchange.",
+          "maxLength": 128
+        },
+        "username": {
+          "type": "string",
+          "description": "Hevy handle.",
+          "maxLength": 128
+        },
+        "profilePic": {
+          "type": "string",
+          "description": "Optional Hevy avatar thumbnail URL.",
+          "maxLength": 1024
+        },
+        "weightUnit": {
+          "type": "string",
+          "description": "Preferred weight unit ('kg' or 'lb').",
+          "maxLength": 8
+        },
+        "encryptedAccessToken": {
+          "type": "string",
+          "description": "AES-256-GCM encrypted Hevy OAuth access token.",
+          "maxLength": 4096
+        },
+        "encryptedRefreshToken": {
+          "type": "string",
+          "description": "AES-256-GCM encrypted Hevy OAuth refresh token.",
+          "maxLength": 4096
+        },
+        "tokenExpiresAt": {
+          "type": "number",
+          "description": "Epoch milliseconds when access token expires."
+        },
+        "tokenUpdatedAt": {
+          "type": "number",
+          "description": "Epoch milliseconds of last token rotation."
+        },
+        "preferences": {
+          "type": "object",
+          "description": "Saved print template and opt-in auto-attach settings."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp."
+        }
+      },
+      "required": ["userId", "username", "weightUnit", "encryptedAccessToken", "encryptedRefreshToken", "tokenExpiresAt"]
+    },
+    "ChalkWorkoutCache": {
+      "title": "Chalk Workout Cache",
+      "description": "Cached recent Hevy workouts for fast rendering and rate-limit protection.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Hevy user UUID.",
+          "maxLength": 128
+        },
+        "workouts": {
+          "type": "array",
+          "description": "Recent raw Hevy Workout objects (capped at 40)."
+        },
+        "lastSyncedAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp of last successful Hevy API sync."
+        }
+      },
+      "required": ["userId", "workouts", "lastSyncedAt"]
+    },
+    "ChalkWebhookEvent": {
+      "title": "Chalk Webhook Event",
+      "description": "Idempotency and delivery status record for Hevy workout.created webhooks.",
+      "type": "object",
+      "properties": {
+        "workoutId": {
+          "type": "string",
+          "description": "Hevy workout UUID.",
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "description": "Hevy user UUID.",
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "description": "Processing status: processing, attached, skipped, or failed.",
+          "maxLength": 32
+        },
+        "reason": {
+          "type": "string",
+          "description": "Optional reason when skipped or failed.",
+          "maxLength": 256
+        },
+        "receivedAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp."
+        },
+        "completedAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp."
+        }
+      },
+      "required": ["workoutId", "userId", "status", "receivedAt"]
+    },
+    "ChalkRuntimeConfig": {
+      "title": "Chalk Runtime Config",
+      "description": "Server-only encryption key bootstrap document managed exclusively via Admin SDK.",
+      "type": "object",
+      "properties": {
+        "sessionKeyB64": {
+          "type": "string",
+          "description": "Base64-encoded 32-byte random key used for AES-256-GCM token encryption and HMAC session cookies.",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp."
+        }
+      },
+      "required": ["sessionKeyB64", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/chalk_users/{userId}": {
+      "schema": "ChalkUser",
+      "description": "Server-owned encrypted Hevy OAuth user records and print preferences."
+    },
+    "/chalk_workout_cache/{userId}": {
+      "schema": "ChalkWorkoutCache",
+      "description": "Server-owned cache of recent Hevy workouts per user."
+    },
+    "/chalk_webhook_events/{workoutId}": {
+      "schema": "ChalkWebhookEvent",
+      "description": "Server-owned webhook idempotency log keyed by workoutId."
+    },
+    "/chalk_config/{docId}": {
+      "schema": "ChalkRuntimeConfig",
+      "description": "Server-owned internal runtime configuration."
+    }
+  }
+}

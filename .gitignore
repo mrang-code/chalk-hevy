@@ -1,0 +1,17 @@
+node_modules/
+.env
+.env.*
+*.log
+.DS_Store
+.android/
+.gradle/
+.gemini/
+.config/
+.local/
+.npm/
+.gitconfig
+.bash_logout
+.bashrc
+.profile
+.firebaserc
+firebase-applet-config.json

@@ -1,0 +1,50 @@
+rules_version = '2';
+
+// Assumed Data Model (all collections managed exclusively server-side via Firebase Admin SDK):
+// - Collection chalk_users/{userId}:
+//     userId (string, required, <= 128), username (string, required, <= 128),
+//     profilePic (string|null, optional, <= 1024), weightUnit ('kg'|'lb', required),
+//     encryptedAccessToken (string, required, <= 4096),
+//     encryptedRefreshToken (string, required, <= 4096),
+//     tokenExpiresAt (number, required), tokenUpdatedAt (number, optional),
+//     preferences (map, optional), createdAt (string), updatedAt (string).
+// - Collection chalk_workout_cache/{userId}:
+//     userId (string, required, <= 128), workouts (list, <= 40 items),
+//     lastSyncedAt (string, required).
+// - Collection chalk_webhook_events/{workoutId}:
+//     workoutId (string, required, <= 128), userId (string, required, <= 128),
+//     status ('processing'|'attached'|'skipped'|'failed', required),
+//     reason (string, optional, <= 256), receivedAt (string, required), completedAt (string, optional).
+// - Collection chalk_config/{docId}:
+//     sessionKeyB64 (string, required, <= 128), createdAt (string, required).
+//
+// Access Matrix (Chalk uses Hevy OAuth with server-side HttpOnly HMAC session cookies, NOT Firebase client Auth):
+// - /chalk_users/{userId} -> get/list/create/update/delete: DENIED for all clients (server Admin SDK only).
+// - /chalk_workout_cache/{userId} -> get/list/create/update/delete: DENIED for all clients (server Admin SDK only).
+// - /chalk_webhook_events/{workoutId} -> get/list/create/update/delete: DENIED for all clients (server Admin SDK only).
+// - /chalk_config/{docId} -> get/list/create/update/delete: DENIED for all clients (server Admin SDK only).
+// - /{document=**} -> default deny for all clients.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /chalk_users/{userId} {
+      allow read, write: if false;
+    }
+
+    match /chalk_workout_cache/{userId} {
+      allow read, write: if false;
+    }
+
+    match /chalk_webhook_events/{workoutId} {
+      allow read, write: if false;
+    }
+
+    match /chalk_config/{docId} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
